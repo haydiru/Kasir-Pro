@@ -65,6 +65,7 @@ Sistem mengadopsi *Role-Based Access Control* (RBAC) yang ketat dan terisolasi p
 | :--- | :---: | :---: | :---: | :---: |
 | **Pendaftaran Toko & Profil Cabang** | ✅ Full | ❌ | ❌ | ❌ |
 | **Manajemen User & Siklus Gaji** | ✅ Full | ✅ Toko | ❌ | ❌ |
+| **Nonaktifkan / Aktifkan User (Resign)** | ✅ | ✅ (pegawai toko) | ❌ | ❌ |
 | **Dashboard Analytics & Leaderboard** | ✅ Full | ✅ Toko | ❌ | ❌ |
 | **Verifikasi Setoran Kasir** | ✅ Full | ✅ Toko | ❌ | ❌ |
 | **Buku Kas Toko (`/admin/cashflow`)** | ✅ Full | ✅ Toko | ❌ | ❌ |
@@ -257,7 +258,7 @@ erDiagram
 
 ### Rincian Model Data Kunci:
 1. **`Store`**: Profil cabang toko, timezone (`Asia/Jakarta`, WITA, WIT), flag `enableAiReceiptScan`, dan relasi multi-tenant.
-2. **`User`**: Akun pegawai, PIN hashed Bcrypt, role (`super_admin`, `admin`, `cashier`, `pramuniaga`), dan siklus tanggal gaji (`payrollCycleStart/End`).
+2. **`User`**: Akun pegawai, PIN hashed Bcrypt, role (`super_admin`, `admin`, `cashier`, `pramuniaga`), siklus tanggal gaji (`payrollCycleStart/End`), dan status aktif (`isActive Boolean`, default `true`). Penonaktifan pegawai dilakukan secara *soft-disable* sehingga akses login dan sesi aktif terblokir seketika, namun seluruh riwayat data relasional masa lalunya tetap utuh dan valid.
 3. **`ShiftReport`**: Laporan shift induk, status (`Draft`, `Submitted`, `Verified`), modal awal, POS Cash/Debit, Uang Tagihan Diterima (`billMoneyReceived`), hitung manual, dan selisih final verifikasi admin.
 4. **`Product`**: Master barang toko (SKU `itemCode`, `barcode`, `name`, `stock`, `costPrice`, `sellingPrice`, `unit`, `category`).
 5. **`ProductPriceHistory`**: Audit trail permanen fluktuasi harga modal dan harga jual per barang (modal lama vs baru, selisih Rp/%, sumber: `EXCEL_IMPORT`, `RECEIPT_AI_SCAN`, `MANUAL_EDIT`, bukti foto nota, dan status konfirmasi kasir).
@@ -289,3 +290,4 @@ erDiagram
 7. **Validasi Upload & Input**: Foto maks. 10 MB dengan deteksi tipe dari isi file; nominal keuangan divalidasi (angka finite, tidak negatif, alokasi tagihan = nominal tagihan); import Excel maks. 5 MB / 10.000 baris.
 8. **Integrasi Aman**: Google OAuth memakai `state` acak + cookie httpOnly; cron Gmail wajib `CRON_SECRET` (fail-closed); sinkronisasi Gmail per toko tidak bisa dipanggil langsung dari browser.
 9. **Audit Trail Permanen**: Seluruh perubahan penting tercatat di `ActivityLog` yang tidak bisa diubah/dihapus (lihat Modul 19).
+10. **Lifecycle Akun & Soft-Disable User Resign**: Akun pegawai tidak boleh dihapus secara fisik (hard-delete) guna mencegah kerusakan relasional data transaksi dan log historis. Pegawai yang berhenti/resign dinonaktifkan (`isActive = false`), yang secara otomatis memblokir login, menginvalidasi token sesi JWT aktif, serta membatalkan eksekusi server action melalui `getCurrentUser` / `requireUser` guard.

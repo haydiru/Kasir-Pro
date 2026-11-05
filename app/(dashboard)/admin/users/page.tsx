@@ -29,13 +29,21 @@ export default async function AdminUsersPage() {
       name: true,
       email: true,
       role: true,
+      isActive: true,
       payrollCycleStart: true,
       payrollCycleEnd: true,
       createdAt: true,
       updatedAt: true,
     },
-    orderBy: { createdAt: 'desc' }
+    orderBy: [{ isActive: 'desc' }, { createdAt: 'desc' }]
   });
 
-  return <UsersClient initialUsers={users} storeName={store.name} currentUserRole={session.user.role} />;
+  return (
+    <UsersClient
+      initialUsers={users}
+      storeName={store.name}
+      currentUserRole={session.user.role}
+      currentUserId={session.user.id}
+    />
+  );
 }

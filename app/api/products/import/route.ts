@@ -261,6 +261,7 @@ export async function POST(req: NextRequest) {
           where: {
             storeId,
             role: { in: ["admin", "super_admin"] },
+            isActive: true,
           },
           select: { id: true },
         });

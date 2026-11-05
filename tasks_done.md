@@ -6,6 +6,36 @@ Dokumen ini mencatat seluruh task yang telah **SELESAI DIKERJAKAN** & terverifik
 
 ## 🔐 Phase 1: Authentication, Session & Security
 
+### 👤 [DONE-USER-DEACTIVATE] Fitur Menonaktifkan Akses User Resign (Soft-Disable & Preservasi Relasional Data Historis)
+- **Status**: ✅ **COMPLETED & VERIFIED IN PRODUCTION** (5 November 2026)
+- **Masalah Yang Diatasi**:
+  - Pegawai yang sudah resign/berhenti bekerja memerlukan penonaktifan akses login seketika tanpa boleh menghapus akun dari database (hard-delete merusak integritas relasional laporan shift, verifikasi, mutasi kas, absensi, dan jejak audit historis).
+- **Fitur & Solusi Terimplementasi**:
+  1. **Skema Database & Indeks**:
+     - Penambahan kolom `isActive Boolean @default(true)` pada model `User` di `prisma/schema.prisma`.
+     - Penambahan indeks gabungan `@@index([storeId, isActive])` untuk efisiensi kueri pemilahan user aktif vs nonaktif.
+  2. **Proteksi Autentikasi & Session**:
+     - Di `auth.ts` (`authorize`): Percobaan login dengan akun `isActive === false` otomatis ditolak dan dicatat ke `ActivityLog` dengan aksi `LOGIN_FAILED`.
+     - Di `app/actions/auth.ts` (`authenticate`): Menampilkan pesan humanis: *"Akun Anda telah dinonaktifkan oleh administrator. Silakan hubungi admin toko."*
+     - Di `auth.ts` (`jwt` callback): Saat refresh token dari database, jika user berstatus `isActive === false`, token mengembalikan `null` sehingga sesi aktif user yang sedang login langsung terinvalidasi seketika.
+     - Di `lib/auth-guard.ts` (`getCurrentUser`): Jika user nonaktif, `getCurrentUser()` mengembalikan `null`, otomatis memblokir seluruh Server Action dan API route yang dilindungi `requireUser()` atau `requireAdmin()`.
+  3. **Server Action Admin (`app/actions/admin.ts`)**:
+     - `toggleUserActive(userId, targetActive)`:
+       - Proteksi akun sendiri: Admin tidak dapat menonaktifkan akun miliknya sendiri.
+       - Proteksi peran: Admin reguler tidak dapat menonaktifkan akun `super_admin`.
+       - Proteksi ketersediaan toko: Super Admin tidak dapat dinonaktifkan jika merupakan satu-satunya Super Admin yang masih aktif di toko tersebut.
+       - Jejak Audit Otomatis: Tercatat pada tabel `ActivityLog` (`action: "STATUS_CHANGE"`) lengkap dengan snapshot before/after.
+     - `getStoreEmployeesShort()`: Dibatasi hanya mengembalikan pegawai aktif (`isActive: true`) untuk pemilihan penugasan baru.
+  4. **Antarmuka Kelola Pengguna (`/admin/users`)**:
+     - Header ringkasan menampilkan jumlah user aktif dan nonaktif (misal: *8 aktif · 2 nonaktif (resign)*).
+     - Filter status baru: `Semua Status`, `Aktif Saja`, dan `Nonaktif (Resign)`.
+     - Kolom tabel status baru dengan badge Upwork: `Aktif` (Emerald) dan `Nonaktif (Resign)` (Muted/Zinc).
+     - Menu aksi per baris: Opsi *"Nonaktifkan Akun"* (ikon `UserX`) atau *"Aktifkan Kembali"* (ikon `UserCheck`).
+     - Dialog konfirmasi aman: Mengedukasi admin bahwa seluruh data historis (shift, transaksi, absensi, log) **100% aman dan tidak dihapus**.
+  5. **Integrasi Notifikasi Kenaikan Harga Modal**:
+     - Notifikasi lonceng sistem pada `receipt-ai.ts` dan `api/products/import` kini hanya ditujukan kepada admin yang masih aktif.
+- **File Referensi**: [prisma/schema.prisma](file:///d:/Website/casir%20minimarket%20shift%20report/kasir-app/prisma/schema.prisma), [auth.ts](file:///d:/Website/casir%20minimarket%20shift%20report/kasir-app/auth.ts), [lib/auth-guard.ts](file:///d:/Website/casir%20minimarket%20shift%20report/kasir-app/lib/auth-guard.ts), [app/actions/admin.ts](file:///d:/Website/casir%20minimarket%20shift%20report/kasir-app/app/actions/admin.ts), [app/(dashboard)/admin/users/page.tsx](file:///d:/Website/casir%20minimarket%20shift%20report/kasir-app/app/(dashboard)/admin/users/page.tsx), [app/(dashboard)/admin/users/users-client.tsx](file:///d:/Website/casir%20minimarket%20shift%20report/kasir-app/app/(dashboard)/admin/users/users-client.tsx)
+
 ### [DONE-AUTH-01] Perbaikan Logout Session, Invalidasi Cookie & Router Cache Clearance
 - **Masalah Yang Diatasi**:
   - Pengguna menekan Logout dan berhasil ke halaman `/login`, tetapi ketika halaman `/login` di-refresh atau dinavigasi ulang, browser otomatis terlempar kembali ke Dashboard session toko sebelumnya.

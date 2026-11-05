@@ -44,6 +44,7 @@ model User {
   pin               String // Hashed PIN
   payrollCycleStart Int
   payrollCycleEnd   Int
+  isActive          Boolean              @default(true)
 
   store               Store                @relation(fields: [storeId], references: [id])
   attendances         Attendance[]
@@ -63,6 +64,8 @@ model User {
   returnsCreated      ReturnedItem[]       @relation("CreatedReturns")
   shoppingFundsReceived EmployeeShoppingFund[]
   shoppingExpensesMade  EmployeeShoppingExpense[]
+
+  @@index([storeId, isActive])
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

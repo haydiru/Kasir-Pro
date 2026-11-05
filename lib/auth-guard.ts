@@ -62,10 +62,19 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   const userId = session?.user?.id;
   if (!userId) return null;
 
-  return prisma.user.findUnique({
+  const dbUser = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, name: true, email: true, role: true, storeId: true },
+    select: { id: true, name: true, email: true, role: true, storeId: true, isActive: true },
   });
+  if (!dbUser || dbUser.isActive === false) return null;
+
+  return {
+    id: dbUser.id,
+    name: dbUser.name,
+    email: dbUser.email,
+    role: dbUser.role,
+    storeId: dbUser.storeId,
+  };
 }
 
 export async function requireUser(): Promise<CurrentUser> {

@@ -41,11 +41,11 @@ export const { auth, signIn, signOut, handlers: { GET, POST } } = NextAuth({
         const { prisma } = await import("@/lib/prisma");
         const dbUser = await prisma.user.findUnique({
           where: { id: token.sub },
-          select: { role: true, storeId: true, store: { select: { name: true } } },
+          select: { role: true, storeId: true, isActive: true, store: { select: { name: true } } },
         });
 
         // User was removed: invalidate the session
-        if (!dbUser) return null;
+        if (!dbUser || dbUser.isActive === false) return null;
 
         token.role = dbUser.role;
         token.storeId = dbUser.storeId;
@@ -82,6 +82,18 @@ export const { auth, signIn, signOut, handlers: { GET, POST } } = NextAuth({
                 action: "LOGIN_FAILED",
                 entityType: "User",
                 summary: `Login gagal: email tidak terdaftar (${email})`,
+              });
+              return null;
+            }
+
+            if (!user.isActive) {
+              console.log("Authorize: User inactive/resigned", email);
+              await logActivitySafe(prisma, {
+                storeId: user.storeId,
+                action: "LOGIN_FAILED",
+                entityType: "User",
+                entityId: user.id,
+                summary: `Login ditolak: Akun ${user.name} (${user.email}) telah dinonaktifkan`,
               });
               return null;
             }

@@ -559,11 +559,89 @@ export async function resetUserPin(userId: string) {
   }
 }
 
+export async function toggleUserActive(userId: string, targetActive: boolean) {
+  try {
+    const admin = await checkAdminAccess();
+
+    if (!userId) {
+      return { success: false, message: "ID Pengguna tidak valid." };
+    }
+
+    if (userId === admin.id) {
+      return { success: false, message: "Anda tidak dapat menonaktifkan akun Anda sendiri." };
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        storeId: true,
+        name: true,
+        email: true,
+        role: true,
+        isActive: true,
+      },
+    });
+
+    if (!user || user.storeId !== admin.storeId) {
+      return { success: false, message: "Pengguna tidak ditemukan atau Anda tidak memiliki akses." };
+    }
+
+    assertCanManageRole(admin.role, user.role);
+
+    if (user.role === "super_admin" && !targetActive) {
+      const activeSuperAdmins = await prisma.user.count({
+        where: {
+          storeId: admin.storeId,
+          role: "super_admin",
+          isActive: true,
+          id: { not: userId },
+        },
+      });
+      if (activeSuperAdmins === 0) {
+        return { success: false, message: "Toko harus memiliki minimal satu Super Admin yang aktif." };
+      }
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: userId },
+        data: { isActive: targetActive },
+      });
+
+      await logActivity(tx, {
+        actor: admin,
+        action: "STATUS_CHANGE",
+        entityType: "User",
+        entityId: userId,
+        summary: targetActive
+          ? `Mengaktifkan kembali akun ${user.name} (${user.email})`
+          : `Menonaktifkan akses pengguna ${user.name} (${user.email}) - Resign`,
+        before: { isActive: user.isActive },
+        after: { isActive: targetActive },
+      });
+    });
+
+    revalidatePath("/admin/users");
+    return {
+      success: true,
+      message: targetActive
+        ? `Akun ${user.name} berhasil diaktifkan kembali.`
+        : `Akses ${user.name} berhasil dinonaktifkan. Seluruh data historis tetap aman tersimpan.`,
+    };
+  } catch (error: any) {
+    return {
+      success: false,
+      message: `Gagal mengubah status pengguna: ${safeErrorMessage(error, "Terjadi kesalahan sistem.")}`,
+    };
+  }
+}
+
 export async function getStoreEmployeesShort() {
   try {
     const admin = await checkAdminAccess();
     const users = await prisma.user.findMany({
-      where: { storeId: admin.storeId },
+      where: { storeId: admin.storeId, isActive: true },
       select: {
         id: true,
         name: true,

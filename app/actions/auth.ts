@@ -53,6 +53,21 @@ export async function authenticate(
     }
   }
 
+  if (errorMessage && email) {
+    try {
+      const { prisma } = await import("@/lib/prisma");
+      const targetUser = await prisma.user.findUnique({
+        where: { email },
+        select: { isActive: true },
+      });
+      if (targetUser && targetUser.isActive === false) {
+        errorMessage = "Akun Anda telah dinonaktifkan oleh administrator. Silakan hubungi admin toko.";
+      }
+    } catch {
+      // Abaikan jika database bermasalah, tetap gunakan errorMessage bawaan
+    }
+  }
+
   if (isSuccess) {
     // Clear router cache to ensure session is recognized everywhere
     revalidatePath("/", "layout");

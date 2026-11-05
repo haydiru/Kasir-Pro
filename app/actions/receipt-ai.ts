@@ -224,7 +224,7 @@ export async function scanReceiptWithAi(
     if (priceHikesDetected > 0) {
       try {
         const admins = await prisma.user.findMany({
-          where: { storeId, role: { in: ["admin", "super_admin"] } },
+          where: { storeId, role: { in: ["admin", "super_admin"] }, isActive: true },
           select: { id: true },
         });
 
