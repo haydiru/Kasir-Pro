@@ -6,6 +6,24 @@ Dokumen ini mencatat seluruh task yang telah **SELESAI DIKERJAKAN** & terverifik
 
 ## 🔐 Phase 1: Authentication, Session & Security
 
+### 🔒 [DONE-SEC-02] Force Change Default PIN & Kebijakan PIN Kuat (Standar ISO 27001)
+- **Status**: ✅ **COMPLETED & VERIFIED** (29 November 2026)
+- **Masalah Yang Diatasi**:
+  - User yang baru dibuat Admin atau baru di-reset PIN ke `123456` sebelumnya masih bisa langsung mengakses aplikasi menggunakan PIN default tanpa dipaksa mengganti PIN, dan user masih bisa memakai PIN lama atau kombinasi lemah.
+- **Fitur & Solusi Terimplementasi**:
+  1. **Flag `mustChangePin` (`prisma/schema.prisma`)**:
+     - Kolom `mustChangePin Boolean @default(false)` pada model `User`.
+     - Otomatis diset `true` saat Admin membuat akun baru (`createStoreUser`) maupun mereset PIN (`resetUserPin`).
+     - Deteksi otomatis saat login (`auth.ts` `authorize`): jika user masih memakai PIN `123456`, otomatis menandai `mustChangePin = true`.
+  2. **Penguncian Akses Middleware & Layout (`auth.config.ts`, `auth.ts`, `app/(dashboard)/layout.tsx`, `client-layout.tsx`, `components/sidebar.tsx`)**:
+     - Selama `mustChangePin === true`, seluruh rute aplikasi diarahkan ke `/change-pin` dan menu navigasi sidebar dikunci kecuali `Ganti PIN` dan `Keluar`.
+     - Segera setelah PIN diganti, `jwt` callback otomatis membaca ulang status dari database dan membuka seluruh menu.
+  3. **Kebijakan PIN Kuat (`app/actions/auth.ts`)**:
+     - PIN baru wajib minimal **6 digit angka** (`/^\d{6,}$/`).
+     - Dilarang sama dengan PIN lama (`newPin === oldPin` maupun `bcrypt.compare(newPin, user.pin)`).
+     - Dilarang memakai PIN lemah/umum (`123456`, `654321`, `000000`, `123123`, `112233`, atau angka berulang seperti `111111`).
+- **File Referensi**: [prisma/schema.prisma](file:///d:/Website/casir%20minimarket%20shift%20report/kasir-app/prisma/schema.prisma), [auth.ts](file:///d:/Website/casir%20minimarket%20shift%20report/kasir-app/auth.ts), [auth.config.ts](file:///d:/Website/casir%20minimarket%20shift%20report/kasir-app/auth.config.ts), [app/actions/auth.ts](file:///d:/Website/casir%20minimarket%20shift%20report/kasir-app/app/actions/auth.ts), [app/(dashboard)/change-pin/page.tsx](file:///d:/Website/casir%20minimarket%20shift%20report/kasir-app/app/(dashboard)/change-pin/page.tsx)
+
 ### 📅 [DONE-SCHEDULE-01] Modul Jadwal Shift Fleksibel Per Toko (`/schedule`)
 - **Status**: ✅ **COMPLETED & VERIFIED** (29 November 2026)
 - **Fitur & Solusi Terimplementasi**:

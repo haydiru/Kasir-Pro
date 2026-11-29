@@ -1,4 +1,4 @@
-import NextAuth, { type DefaultSession } from "next-auth";
+﻿import NextAuth, { type DefaultSession } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { authConfig } from "./auth.config";
 import { z } from "zod";
@@ -9,6 +9,7 @@ declare module "next-auth" {
     role?: string;
     storeId?: string;
     storeName?: string;
+    mustChangePin?: boolean;
   }
   interface Session {
     user: {
@@ -16,6 +17,7 @@ declare module "next-auth" {
       role: string;
       storeId: string;
       storeName: string;
+      mustChangePin?: boolean;
     } & DefaultSession["user"];
   }
 }
@@ -32,16 +34,17 @@ export const { auth, signIn, signOut, handlers: { GET, POST } } = NextAuth({
         token.role = user.role;
         token.storeId = user.storeId;
         token.storeName = user.storeName;
+        token.mustChangePin = Boolean(user.mustChangePin);
         token.refreshedAt = Date.now();
         return token;
       }
 
       const refreshedAt = typeof token.refreshedAt === "number" ? token.refreshedAt : 0;
-      if (token.sub && Date.now() - refreshedAt > TOKEN_REFRESH_INTERVAL_MS) {
+      if (token.sub && (token.mustChangePin === true || Date.now() - refreshedAt > TOKEN_REFRESH_INTERVAL_MS)) {
         const { prisma } = await import("@/lib/prisma");
         const dbUser = await prisma.user.findUnique({
           where: { id: token.sub },
-          select: { role: true, storeId: true, isActive: true, store: { select: { name: true } } },
+          select: { role: true, storeId: true, isActive: true, mustChangePin: true, store: { select: { name: true } } },
         });
 
         // User was removed: invalidate the session
@@ -50,6 +53,7 @@ export const { auth, signIn, signOut, handlers: { GET, POST } } = NextAuth({
         token.role = dbUser.role;
         token.storeId = dbUser.storeId;
         token.storeName = dbUser.store?.name || "KasirPro Store";
+        token.mustChangePin = Boolean(dbUser.mustChangePin);
         token.refreshedAt = Date.now();
       }
 
@@ -113,12 +117,19 @@ export const { auth, signIn, signOut, handlers: { GET, POST } } = NextAuth({
             }
 
             if (passwordsMatch) {
+              const isDefaultPin = pin === "123456";
+              if (isDefaultPin && !user.mustChangePin) {
+                await prisma.user.update({
+                  where: { id: user.id },
+                  data: { mustChangePin: true },
+                });
+              }
               await logActivitySafe(prisma, {
                 actor,
                 action: "LOGIN",
                 entityType: "User",
                 entityId: user.id,
-                summary: `${user.name} login`,
+                summary: `${user.name} login${isDefaultPin || user.mustChangePin ? " (wajib ganti PIN)" : ""}`,
               });
               return {
                 id: user.id,
@@ -127,6 +138,7 @@ export const { auth, signIn, signOut, handlers: { GET, POST } } = NextAuth({
                 role: user.role,
                 storeId: user.storeId,
                 storeName: user.store?.name || "KasirPro Store",
+                mustChangePin: Boolean(user.mustChangePin || isDefaultPin),
               };
             }
           } catch (error) {

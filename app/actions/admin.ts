@@ -74,6 +74,7 @@ export async function createStoreUser(prevState: string | undefined, formData: F
           pin: hashedPin,
           payrollCycleStart,
           payrollCycleEnd,
+          mustChangePin: true,
         }
       });
       await logActivity(tx, {
@@ -542,7 +543,7 @@ export async function resetUserPin(userId: string) {
     await prisma.$transaction(async (tx) => {
       await tx.user.update({
         where: { id: userId },
-        data: { pin: hashedPin }
+        data: { pin: hashedPin, mustChangePin: true }
       });
       await logActivity(tx, {
         actor: admin,

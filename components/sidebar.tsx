@@ -67,6 +67,7 @@ interface SidebarProps {
   onNavigate?: () => void;
   user?: any;
   actingAsCashier?: boolean;
+  mustChangePin?: boolean;
   /**
    * "full": always the full-width sidebar (used inside the mobile/tablet sheet).
    * "responsive": icon rail on lg (1024-1279px), full sidebar from xl (1280px).
@@ -74,7 +75,7 @@ interface SidebarProps {
   variant?: "full" | "responsive";
 }
 
-export function Sidebar({ className, onNavigate, user, actingAsCashier, variant = "full" }: SidebarProps) {
+export function Sidebar({ className, onNavigate, user, actingAsCashier, mustChangePin = false, variant = "full" }: SidebarProps) {
   const pathname = usePathname();
   const rail = variant === "responsive";
   const isAdmin = user?.role === "admin" || user?.role === "super_admin";
@@ -160,6 +161,13 @@ export function Sidebar({ className, onNavigate, user, actingAsCashier, variant 
 
       {/* Navigation */}
       <nav className={cn("flex-1 space-y-1 overflow-y-auto p-3.5 scrollbar-thin", rail && "px-3 [scrollbar-width:none] xl:px-3.5 xl:[scrollbar-width:auto]")}>
+        {mustChangePin ? (
+          <div className={cn("rounded-xl border border-amber-300/70 bg-amber-50/70 dark:bg-amber-950/30 p-3 text-xs text-amber-800 dark:text-amber-300 space-y-1", rail && "hidden xl:block")}>
+            <p className="font-semibold">Akses Terkunci</p>
+            <p className="leading-relaxed">Silakan ganti PIN default Anda terlebih dahulu untuk membuka menu aplikasi.</p>
+          </div>
+        ) : (
+          <>
         {/* Admin section */}
         {(user?.role === "admin" || user?.role === "super_admin") && (
           <>
@@ -214,6 +222,8 @@ export function Sidebar({ className, onNavigate, user, actingAsCashier, variant 
             <NavItem key={item.href} item={item} />
           ))}
         </div>
+          </>
+        )}
       </nav>
 
       {/* User info */}

@@ -14,6 +14,9 @@ export const authConfig = {
 
       if (isOnLogin) {
         if (isLoggedIn) {
+          if (auth.user.mustChangePin) {
+            return Response.redirect(new URL("/change-pin", nextUrl));
+          }
           // If already logged in, redirect based on role
           const role = auth.user.role as string;
           if (role === "admin" || role === "super_admin") {
@@ -30,6 +33,14 @@ export const authConfig = {
       }
 
       if (isLoggedIn) {
+        if (
+          auth.user.mustChangePin &&
+          !nextUrl.pathname.startsWith("/change-pin") &&
+          !nextUrl.pathname.startsWith("/api/")
+        ) {
+          return Response.redirect(new URL("/change-pin", nextUrl));
+        }
+
         const role = auth.user.role as string;
 
         // Admin blocks
@@ -59,6 +70,9 @@ export const authConfig = {
       if (token.storeName && session.user) {
         session.user.storeName = token.storeName as string;
       }
+      if (session.user) {
+        session.user.mustChangePin = Boolean(token.mustChangePin);
+      }
       return session;
     },
     jwt({ token, user }) {
@@ -66,6 +80,7 @@ export const authConfig = {
         token.role = user.role;
         token.storeId = user.storeId;
         token.storeName = user.storeName;
+        token.mustChangePin = Boolean(user.mustChangePin);
       }
       // Role/storeId must never be taken from client-supplied session updates
       // (POST /api/auth/session). They are only refreshed from the database in auth.ts.

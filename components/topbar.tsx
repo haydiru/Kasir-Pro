@@ -14,6 +14,7 @@ const routeLabels: Record<string, string> = {
   "/cashier/history": "Riwayat Laporan",
   "/attendance": "Presensi",
   "/schedule": "Jadwal Shift",
+  "/change-pin": "Ganti PIN Keamanan",
 };
 
 interface TopbarProps {

@@ -110,7 +110,12 @@ export async function changePin(prevState: string | undefined, formData: FormDat
   const confirmPin = formData.get("confirmPin") as string;
 
   if (newPin !== confirmPin) return "PIN Baru dan Konfirmasi PIN tidak cocok.";
-  if (newPin.length < 4) return "PIN baru minimal 4 angka.";
+  if (newPin.length < 6 || !/^\d{6,}$/.test(newPin)) return "PIN baru minimal 6 digit angka (hanya angka).";
+  if (newPin === oldPin) return "PIN baru tidak boleh sama dengan PIN lama.";
+  const WEAK_PINS = new Set(["123456", "654321", "012345", "543210", "123123", "112233", "121212", "102030", "000000"]);
+  if (WEAK_PINS.has(newPin) || /^(\d)\1+$/.test(newPin)) {
+    return "PIN terlalu lemah atau mudah ditebak (misal 123456 / angka berulang). Gunakan kombinasi angka yang lebih aman.";
+  }
 
   const { prisma } = await import("@/lib/prisma");
   const bcrypt = await import("bcryptjs");
@@ -132,11 +137,14 @@ export async function changePin(prevState: string | undefined, formData: FormDat
     return "PIN Lama salah.";
   }
 
+  const isSameAsCurrent = await bcrypt.compare(newPin, user.pin);
+  if (isSameAsCurrent) return "PIN baru tidak boleh sama dengan PIN lama.";
+
   const hashedNewPin = await bcrypt.hash(newPin, 10);
   await prisma.$transaction(async (tx) => {
     await tx.user.update({
       where: { email: session.user.email! },
-      data: { pin: hashedNewPin },
+      data: { pin: hashedNewPin, mustChangePin: false },
     });
     await logActivity(tx, {
       actor,
@@ -147,6 +155,7 @@ export async function changePin(prevState: string | undefined, formData: FormDat
     });
   });
 
+  revalidatePath("/", "layout");
   return "SUCCESS";
 }
 
@@ -211,7 +220,8 @@ export async function registerStore(prevState: string | undefined, formData: For
       });
     });
 
-    return "SUCCESS";
+    revalidatePath("/", "layout");
+  return "SUCCESS";
   } catch (error: any) {
     console.error("Register Error:", error);
     return "Gagal mendaftar: Kesalahan koneksi database.";

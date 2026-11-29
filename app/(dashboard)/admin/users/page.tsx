@@ -30,6 +30,7 @@ export default async function AdminUsersPage() {
       email: true,
       role: true,
       isActive: true,
+      mustChangePin: true,
       payrollCycleStart: true,
       payrollCycleEnd: true,
       createdAt: true,
