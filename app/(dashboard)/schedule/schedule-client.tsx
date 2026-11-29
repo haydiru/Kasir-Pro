@@ -636,9 +636,11 @@ export function ScheduleClient({
           {/* View Mode & Employee Filter */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <Select value={employeeFilter} onValueChange={setEmployeeFilter}>
-              <SelectTrigger className="h-8 text-xs w-full sm:w-44 rounded-lg">
-                <Users className="h-3.5 w-3.5 mr-1.5 text-muted-foreground shrink-0" />
-                <SelectValue placeholder="Semua Pegawai" />
+              <SelectTrigger className="h-8 text-xs w-full sm:w-44 rounded-lg justify-between">
+                <span className="flex items-center gap-1.5 truncate">
+                  <Users className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                  <SelectValue placeholder="Semua Pegawai" />
+                </span>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Semua Pegawai</SelectItem>
@@ -651,7 +653,7 @@ export function ScheduleClient({
               </SelectContent>
             </Select>
 
-            <div className="inline-flex rounded-lg border bg-muted/40 p-0.5">
+            <div className="flex w-full sm:w-auto rounded-lg border bg-muted/40 p-0.5">
               <button
                 type="button"
                 onClick={() => handleViewModeChange("month")}
@@ -988,25 +990,31 @@ export function ScheduleClient({
         open={!!editingDate}
         onOpenChange={(open) => !open && !isSavingDay && setEditingDate(null)}
       >
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <CalendarDays className="h-5 w-5 text-primary" />
+        <DialogContent className="sm:max-w-2xl max-h-[88vh] flex flex-col p-0 gap-0 overflow-hidden">
+          <DialogHeader className="px-5 sm:px-6 pt-5 pb-3 border-b shrink-0">
+            <DialogTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <CalendarDays className="h-5 w-5 text-primary shrink-0" />
               Atur Jadwal — {editingDate ? formatReadableDate(editingDate) : ""}
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-xs sm:text-sm">
               Pilih shift dan tugas (Kasir / Pramuniaga) untuk tiap pegawai di toko{" "}
               <strong>{data.store?.name}</strong>.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3 py-2">
+          <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-3">
             {data.employees.length === 0 ? (
               <p className="text-sm text-muted-foreground text-center py-4">
                 Belum ada pegawai aktif di toko ini.
               </p>
             ) : (
-              data.employees.map((emp) => {
+              [...data.employees]
+                .sort((a, b) => {
+                  const score = (r: string) =>
+                    r === "cashier" ? 1 : r === "pramuniaga" ? 2 : 3;
+                  return score(a.role) - score(b.role) || a.name.localeCompare(b.name);
+                })
+                .map((emp) => {
                 const entry = dayEntries[emp.id] || {
                   userId: emp.id,
                   shiftLabel: "",
@@ -1022,15 +1030,15 @@ export function ScheduleClient({
                     className="rounded-xl border border-border/80 p-3 space-y-2.5 bg-card"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div>
-                        <p className="font-semibold text-sm">{emp.name}</p>
+                      <div className="min-w-0">
+                        <p className="font-semibold text-sm truncate">{emp.name}</p>
                         <p className="text-[11px] text-muted-foreground capitalize">
                           Role akun: {emp.role.replace("_", " ")}
                         </p>
                       </div>
 
                       {/* Quick Shift Pills */}
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="flex flex-wrap gap-1.5 shrink-0">
                         {["Pagi", "Middle", "Malam", "OFF"].map((preset) => {
                           const selected =
                             entry.shiftLabel.toLowerCase() === preset.toLowerCase();
@@ -1156,11 +1164,13 @@ export function ScheduleClient({
                 );
               })
             )}
+          </div>
 
-            {/* Coordination Note */}
-            <div className="rounded-xl border border-amber-200/80 dark:border-amber-800/60 bg-amber-50/50 dark:bg-amber-950/20 p-3 space-y-1.5">
+          {/* Sticky Footer with Coordination Note & Save Actions */}
+          <div className="px-5 sm:px-6 py-3.5 border-t bg-muted/20 space-y-3 shrink-0">
+            <div className="space-y-1">
               <Label htmlFor="coord-note" className="text-xs font-semibold">
-                Catatan Koordinasi Perubahan Jadwal (Opsional)
+                Catatan Koordinasi (Opsional)
               </Label>
               <Input
                 id="coord-note"
@@ -1169,31 +1179,27 @@ export function ScheduleClient({
                 placeholder="Misal: Tukar shift dengan Salsa (sudah koordinasi via WA)"
                 className="h-8 text-xs bg-background"
               />
-              <p className="text-[11px] text-muted-foreground">
-                Jika mengubah jadwal yang sudah ada, sistem otomatis mengirim notifikasi ke pegawai terkait & Admin.
-              </p>
             </div>
-          </div>
-
-          <div className="flex gap-3 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              className="flex-1"
-              disabled={isSavingDay}
-              onClick={() => setEditingDate(null)}
-            >
-              Batal
-            </Button>
-            <Button
-              type="button"
-              className="flex-1"
-              disabled={isSavingDay}
-              onClick={handleSaveDay}
-            >
-              <CheckCircle2 className="h-4 w-4 mr-1.5" />
-              {isSavingDay ? "Menyimpan..." : "Simpan Jadwal"}
-            </Button>
+            <div className="flex gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1"
+                disabled={isSavingDay}
+                onClick={() => setEditingDate(null)}
+              >
+                Batal
+              </Button>
+              <Button
+                type="button"
+                className="flex-1"
+                disabled={isSavingDay}
+                onClick={handleSaveDay}
+              >
+                <CheckCircle2 className="h-4 w-4 mr-1.5" />
+                {isSavingDay ? "Menyimpan..." : "Simpan Jadwal"}
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
