@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { getDashboardData } from "@/app/actions/dashboard";
 import { getMyPayrollStats } from "@/app/actions/payroll";
+import { getTodayAndTomorrowSchedule } from "@/app/actions/schedule";
 import { prisma } from "@/lib/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +18,8 @@ import {
   ShoppingBag,
   CalendarCheck,
   Timer,
-  History
+  History,
+  CalendarDays
 } from "lucide-react";
 import Link from "next/link";
 import { formatCurrency, formatDateTime, formatTime, getRoleLabel, getStatusColor } from "@/lib/utils";
@@ -47,6 +49,9 @@ export default async function DashboardPage() {
     };
 
     const payrollStats = await getMyPayrollStats();
+    const scheduleRes = await getTodayAndTomorrowSchedule();
+    const todayScheduleList = scheduleRes.success ? (scheduleRes.data?.today || []) : [];
+    const tomorrowScheduleList = scheduleRes.success ? (scheduleRes.data?.tomorrow || []) : [];
 
     const isClockedIn = !!stats.attendance;
 
@@ -177,6 +182,62 @@ export default async function DashboardPage() {
                                     <Timer className="h-8 w-8 text-emerald-600" />
                                 </div>
                             </div>
+                        </CardContent>
+                    </Card>
+                </div>
+            </div>
+
+            {/* Jadwal Shift Hari Ini & Besok */}
+            <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                    <h2 className="text-lg font-bold flex items-center gap-2">
+                        <CalendarDays className="h-5 w-5 text-primary" /> Jadwal Shift Toko
+                    </h2>
+                    <Link href="/schedule" className="text-xs font-semibold text-primary hover:underline flex items-center gap-1">
+                        Lihat Kalender Lengkap <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                </div>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <Card className="border-primary/30 bg-primary/[0.02] shadow-xs">
+                        <CardContent className="p-4 space-y-2">
+                            <div className="flex items-center justify-between">
+                                <Badge className="text-[11px] rounded-full">Hari Ini</Badge>
+                                <span className="text-xs text-muted-foreground">{scheduleRes.data?.todayStr || ""}</span>
+                            </div>
+                            {todayScheduleList.length === 0 ? (
+                                <p className="text-xs text-muted-foreground italic">Belum ada jadwal untuk hari ini.</p>
+                            ) : (
+                                <div className="flex flex-wrap gap-1.5">
+                                    {todayScheduleList.map((s: any) => (
+                                        <Badge key={s.id} variant="outline" className="text-xs font-medium bg-background">
+                                            {s.user.name.split(" ")[0]}: {s.shiftLabel}
+                                            {s.customHours ? ` (${s.customHours})` : ""}
+                                            {s.assignedRole ? ` – ${s.assignedRole}` : ""}
+                                        </Badge>
+                                    ))}
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
+                    <Card className="border-border/80 shadow-xs">
+                        <CardContent className="p-4 space-y-2">
+                            <div className="flex items-center justify-between">
+                                <Badge variant="secondary" className="text-[11px] rounded-full">Besok</Badge>
+                                <span className="text-xs text-muted-foreground">{scheduleRes.data?.tomorrowStr || ""}</span>
+                            </div>
+                            {tomorrowScheduleList.length === 0 ? (
+                                <p className="text-xs text-muted-foreground italic">Belum ada jadwal untuk besok.</p>
+                            ) : (
+                                <div className="flex flex-wrap gap-1.5">
+                                    {tomorrowScheduleList.map((s: any) => (
+                                        <Badge key={s.id} variant="outline" className="text-xs font-medium bg-background">
+                                            {s.user.name.split(" ")[0]}: {s.shiftLabel}
+                                            {s.customHours ? ` (${s.customHours})` : ""}
+                                            {s.assignedRole ? ` – ${s.assignedRole}` : ""}
+                                        </Badge>
+                                    ))}
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
                 </div>

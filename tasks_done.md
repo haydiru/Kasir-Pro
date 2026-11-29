@@ -6,6 +6,22 @@ Dokumen ini mencatat seluruh task yang telah **SELESAI DIKERJAKAN** & terverifik
 
 ## 🔐 Phase 1: Authentication, Session & Security
 
+### 📅 [DONE-SCHEDULE-01] Modul Jadwal Shift Fleksibel Per Toko (`/schedule`)
+- **Status**: ✅ **COMPLETED & VERIFIED** (29 November 2026)
+- **Fitur & Solusi Terimplementasi**:
+  1. **Model Database `ShiftSchedule` (`prisma/schema.prisma`)**:
+     - Terisolasi per toko (`storeId`), menyimpan `date` (`YYYY-MM-DD`), `shiftLabel` (`Pagi`, `Middle`, `Malam`, `OFF`, atau kustom), `customHours` (misal `09.00 - 16.30`), `assignedRole` (`Kasir` / `Pramuniaga`), dan `note` (catatan koordinasi).
+     - Constraint unik `@@unique([storeId, userId, date])` mencegah duplikasi jadwal pegawai pada tanggal yang sama.
+  2. **Server Actions & Koordinasi (`app/actions/schedule.ts`)**:
+     - `getStoreScheduleData`, `upsertDaySchedule`, `copyWeekSchedule` (duplikasi pola 1 minggu ke minggu berikutnya), dan `getTodayAndTomorrowSchedule`.
+     - Dapat dikelola oleh `super_admin`, `admin`, dan `cashier`; `pramuniaga` memiliki akses lihat.
+     - Setiap perubahan jadwal existing otomatis mencatat `ActivityLog` dan mengirim `Notification` ke pegawai terkait & Admin toko agar tidak ada perubahan mendadak tanpa koordinasi.
+  3. **Antarmuka Responsif Desktop & HP (`/schedule`)**:
+     - Kartu ringkasan **Hari Ini** & **Besok** di bagian atas halaman dan di `/dashboard`.
+     - Mode **Bulan** (grid 7 kolom Senin–Minggu), **Minggu**, dan **Agenda HP** (daftar kartu harian ramah layar ponsel).
+     - Filter pegawai (`Semua Pegawai`, `Jadwal Saya`, atau per nama pegawai).
+- **File Referensi**: [app/(dashboard)/schedule/page.tsx](file:///d:/Website/casir%20minimarket%20shift%20report/kasir-app/app/(dashboard)/schedule/page.tsx), [app/(dashboard)/schedule/schedule-client.tsx](file:///d:/Website/casir%20minimarket%20shift%20report/kasir-app/app/(dashboard)/schedule/schedule-client.tsx), [app/actions/schedule.ts](file:///d:/Website/casir%20minimarket%20shift%20report/kasir-app/app/actions/schedule.ts)
+
 ### 👤 [DONE-USER-DEACTIVATE] Fitur Menonaktifkan Akses User Resign (Soft-Disable & Preservasi Relasional Data Historis)
 - **Status**: ✅ **COMPLETED & VERIFIED IN PRODUCTION** (5 November 2026)
 - **Masalah Yang Diatasi**:

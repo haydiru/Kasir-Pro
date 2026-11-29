@@ -85,6 +85,7 @@ Sistem mengadopsi *Role-Based Access Control* (RBAC) yang ketat dan terisolasi p
 | **Barang Retur Supplier (`/retur`)** | ✅ | ✅ | ✅ | ✅ |
 | **Barang Kosong & Share Publik** | ✅ | ✅ | ✅ | ✅ |
 | **Pengaturan Toko & AI Nota Switch** | ✅ | ✅ | ❌ | ❌ |
+| **Jadwal Shift Toko (`/schedule`)** | ✅ Lihat & Edit | ✅ Lihat & Edit | ✅ Lihat & Edit | 👁️ Lihat |
 
 ---
 
@@ -95,7 +96,8 @@ Sistem mengadopsi *Role-Based Access Control* (RBAC) yang ketat dan terisolasi p
 - **`/login`**: Otentikasi cepat kasir/admin menggunakan Email dan PIN terenkripsi Bcrypt. Dilengkapi *hard-cache clearance* untuk mencegah kebocoran sesi toko antar perangkat.
 - **`/change-pin`**: Fasilitas mandiri seluruh pegawai untuk memperbarui PIN keamanan mereka sewaktu-waktu.
 
-### Modul 2: Presensi Pegawai & Monitoring Shift
+### Modul 2: Presensi Pegawai, Jadwal Shift & Monitoring
+- **`/schedule`**: Kalender jadwal shift fleksibel per toko (mode Bulan 7 kolom Senin–Minggu, Minggu, dan Agenda HP) beserta ringkasan petugas Hari Ini & Besok, salin jadwal mingguan, catatan koordinasi, dan notifikasi otomatis saat jadwal berubah.
 - **`/attendance`**: Form Clock-In dan Clock-Out harian. Mewajibkan pemilihan jenis shift (Pagi, Siang, Malam), upload foto selfie kehadiran, dan opsi *checkbox* "Bertugas Sebagai Kasir Hari Ini" bagi pramuniaga.
 - **`/attendance/history`**: Riwayat presensi pribadi karyawan beserta total jam kerja dan status kehadiran.
 - **`/admin/attendance`**: Rekapitulasi presensi seluruh karyawan cabang, monitoring siapa yang sedang aktif bertugas secara *live*, dan rekap siklus penggajian bulanan.

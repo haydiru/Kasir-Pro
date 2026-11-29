@@ -25,6 +25,7 @@ import {
   Bell,
   Package,
   ScrollText,
+  CalendarDays,
 } from "lucide-react";
 import { logOut } from "@/app/actions/auth";
 
@@ -51,6 +52,7 @@ const pramuniagaNav = [
 
 const commonNav = [
   { label: "Presensi", href: "/attendance", icon: Clock },
+  { label: "Jadwal Shift", href: "/schedule", icon: CalendarDays },
   { label: "Notifikasi", href: "/notifications", icon: Bell },
   { label: "Data Barang", href: "/products", icon: Package },
   { label: "Barang Kosong", href: "/empty-items", icon: ClipboardList },

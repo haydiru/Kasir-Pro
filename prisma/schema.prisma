@@ -33,6 +33,7 @@ model Store {
   enableAiReceiptScan      Boolean                @default(false)
   products                 Product[]
   receiptScans             ReceiptAiScan[]
+  shiftSchedules           ShiftSchedule[]
 }
 
 model User {
@@ -64,11 +65,34 @@ model User {
   returnsCreated      ReturnedItem[]       @relation("CreatedReturns")
   shoppingFundsReceived EmployeeShoppingFund[]
   shoppingExpensesMade  EmployeeShoppingExpense[]
+  shiftSchedules        ShiftSchedule[] @relation("UserShiftSchedules")
 
   @@index([storeId, isActive])
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model ShiftSchedule {
+  id           String  @id @default(uuid())
+  storeId      String
+  userId       String
+  date         String  // YYYY-MM-DD in store's local timezone
+  shiftLabel   String  // e.g., 'Pagi', 'Malam', 'Middle', 'OFF', or custom shift name
+  customHours  String? // e.g., '09.00 - 16.30'
+  assignedRole String? // e.g., 'Kasir', 'Pramuniaga' (null when OFF)
+  note         String? // Coordination note when changed
+  updatedById  String?
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  user  User  @relation("UserShiftSchedules", fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([storeId, userId, date])
+  @@index([storeId, date])
+  @@index([userId, date])
 }
 
 model Attendance {
