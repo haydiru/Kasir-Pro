@@ -29,7 +29,7 @@ export const { auth, signIn, signOut, handlers: { GET, POST } } = NextAuth({
   ...authConfig,
   callbacks: {
     ...authConfig.callbacks,
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
       if (user) {
         token.role = user.role;
         token.storeId = user.storeId;
@@ -40,7 +40,7 @@ export const { auth, signIn, signOut, handlers: { GET, POST } } = NextAuth({
       }
 
       const refreshedAt = typeof token.refreshedAt === "number" ? token.refreshedAt : 0;
-      if (token.sub && (token.mustChangePin === true || Date.now() - refreshedAt > TOKEN_REFRESH_INTERVAL_MS)) {
+      if (token.sub && (trigger === "update" || token.mustChangePin === true || Date.now() - refreshedAt > TOKEN_REFRESH_INTERVAL_MS)) {
         const { prisma } = await import("@/lib/prisma");
         const dbUser = await prisma.user.findUnique({
           where: { id: token.sub },
@@ -68,7 +68,8 @@ export const { auth, signIn, signOut, handlers: { GET, POST } } = NextAuth({
           .safeParse(credentials);
 
         if (parsedCredentials.success) {
-          const { email, pin } = parsedCredentials.data;
+          const email = parsedCredentials.data.email.trim().toLowerCase();
+          const pin = parsedCredentials.data.pin.trim();
           
           try {
             const { prisma } = await import("@/lib/prisma");

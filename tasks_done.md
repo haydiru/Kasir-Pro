@@ -6,6 +6,18 @@ Dokumen ini mencatat seluruh task yang telah **SELESAI DIKERJAKAN** & terverifik
 
 ## 🔐 Phase 1: Authentication, Session & Security
 
+### 🔧 [DONE-SEC-03] Perbaikan Stale JWT Loop & Audit UX Ganti PIN (`changePin` + `/change-pin`)
+- **Status**: ✅ **COMPLETED & VERIFIED** (3 Desember 2026)
+- **Akar Masalah Yang Ditemukan**:
+  1. **Stale JWT Cookie Loop di Edge Middleware**: `middleware.ts` (`authConfig`) membaca `mustChangePin` dari cookie JWT lama dan tidak bisa membaca database, sehingga user yang baru berhasil ganti PIN tetap dipaksa balik ke `/change-pin` saat mencoba mengakses menu.
+  2. **Validasi Tidak Terlihat & Input Ter-reset**: Form `/change-pin` sebelumnya hanya menampilkan error via toast singkat, tidak punya indikator syarat PIN secara langsung, tidak ada tombol lihat/sembunyikan PIN, dan input ter-reset oleh React `useActionState` saat gagal.
+  3. **Spasi & Error Berulang**: Tidak ada `.trim()` pada input PIN dan string error identik tidak memicu ulang notifikasi.
+- **Solusi Terimplementasi**:
+  - Memindahkan penegakan kunci `mustChangePin` ke `app/(dashboard)/layout.tsx` (membaca langsung dari database) + `useSession().update()` saat sukses ganti PIN, serta mendukung `trigger === "update"` di `auth.ts`.
+  - Mengekstrak helper bersama `lib/pin-policy.ts` (`evaluatePinPolicy`) agar aturan klien & server 100% sinkron.
+  - Memperbarui `app/(dashboard)/change-pin/change-pin-client.tsx` dengan controlled inputs, tombol lihat/sembunyikan PIN (`Eye`/`EyeOff`), checklist aturan ISO 27001 real-time, indikator kecocokan konfirmasi PIN, dan alert error inline permanen.
+- **File Referensi**: [lib/pin-policy.ts](file:///d:/Website/casir%20minimarket%20shift%20report/kasir-app/lib/pin-policy.ts), [auth.config.ts](file:///d:/Website/casir%20minimarket%20shift%20report/kasir-app/auth.config.ts), [auth.ts](file:///d:/Website/casir%20minimarket%20shift%20report/kasir-app/auth.ts), [app/actions/auth.ts](file:///d:/Website/casir%20minimarket%20shift%20report/kasir-app/app/actions/auth.ts), [app/(dashboard)/change-pin/change-pin-client.tsx](file:///d:/Website/casir%20minimarket%20shift%20report/kasir-app/app/(dashboard)/change-pin/change-pin-client.tsx)
+
 ### 🔒 [DONE-SEC-02] Force Change Default PIN & Kebijakan PIN Kuat (Standar ISO 27001)
 - **Status**: ✅ **COMPLETED & VERIFIED** (29 November 2026)
 - **Masalah Yang Diatasi**:

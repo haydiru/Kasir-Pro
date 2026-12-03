@@ -14,9 +14,6 @@ export const authConfig = {
 
       if (isOnLogin) {
         if (isLoggedIn) {
-          if (auth.user.mustChangePin) {
-            return Response.redirect(new URL("/change-pin", nextUrl));
-          }
           // If already logged in, redirect based on role
           const role = auth.user.role as string;
           if (role === "admin" || role === "super_admin") {
@@ -33,14 +30,6 @@ export const authConfig = {
       }
 
       if (isLoggedIn) {
-        if (
-          auth.user.mustChangePin &&
-          !nextUrl.pathname.startsWith("/change-pin") &&
-          !nextUrl.pathname.startsWith("/api/")
-        ) {
-          return Response.redirect(new URL("/change-pin", nextUrl));
-        }
-
         const role = auth.user.role as string;
 
         // Admin blocks

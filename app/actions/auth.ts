@@ -1,4 +1,4 @@
-"use server";
+﻿"use server";
 
 import { signIn, signOut } from "@/auth";
 import { AuthError } from "next-auth";
@@ -94,34 +94,53 @@ export async function logOut() {
   await signOut({ redirectTo: "/login" });
 }
 
-export async function changePin(prevState: string | undefined, formData: FormData) {
+export type ChangePinState = {
+  status: "SUCCESS" | "ERROR";
+  message: string;
+  timestamp: number;
+};
+
+export async function changePin(
+  _prevState: ChangePinState | undefined,
+  formData: FormData
+): Promise<ChangePinState> {
   const { auth } = await import("@/auth");
+  const { evaluatePinPolicy } = await import("@/lib/pin-policy");
   const session = await auth();
-  if (!session?.user?.email) return "Unauthorized.";
+  const err = (message: string): ChangePinState => ({
+    status: "ERROR",
+    message,
+    timestamp: Date.now(),
+  });
+
+  if (!session?.user?.id) return err("Sesi login Anda telah berakhir. Silakan login ulang.");
 
   const rateCheck = checkRateLimit(`changepin_${session.user.id}`, { limit: 5, windowMs: 60 * 1000 });
   if (!rateCheck.success) {
     const waitSec = Math.ceil(rateCheck.resetInMs / 1000);
-    return `Batas percobaaan ganti PIN terlampaui. Silakan tunggu ${waitSec} detik.`;
+    return err(`Batas percobaan ganti PIN terlampaui. Silakan tunggu ${waitSec} detik.`);
   }
 
-  const oldPin = formData.get("oldPin") as string;
-  const newPin = formData.get("newPin") as string;
-  const confirmPin = formData.get("confirmPin") as string;
+  const oldPin = String(formData.get("oldPin") ?? "").trim();
+  const newPin = String(formData.get("newPin") ?? "").trim();
+  const confirmPin = String(formData.get("confirmPin") ?? "").trim();
 
-  if (newPin !== confirmPin) return "PIN Baru dan Konfirmasi PIN tidak cocok.";
-  if (newPin.length < 6 || !/^\d{6,}$/.test(newPin)) return "PIN baru minimal 6 digit angka (hanya angka).";
-  if (newPin === oldPin) return "PIN baru tidak boleh sama dengan PIN lama.";
-  const WEAK_PINS = new Set(["123456", "654321", "012345", "543210", "123123", "112233", "121212", "102030", "000000"]);
-  if (WEAK_PINS.has(newPin) || /^(\d)\1+$/.test(newPin)) {
-    return "PIN terlalu lemah atau mudah ditebak (misal 123456 / angka berulang). Gunakan kombinasi angka yang lebih aman.";
+  if (!oldPin) return err("PIN Lama wajib diisi.");
+  const policy = evaluatePinPolicy(newPin, confirmPin, oldPin);
+  if (!policy.matchesConfirm) return err("PIN Baru dan Konfirmasi PIN tidak cocok.");
+  if (!policy.hasMinLength || !policy.isNumericOnly) {
+    return err("PIN baru harus berupa angka minimal 6 digit (tanpa huruf atau spasi).");
+  }
+  if (!policy.notSameAsOld) return err("PIN baru tidak boleh sama dengan PIN lama.");
+  if (!policy.notWeakOrRepeating) {
+    return err("PIN terlalu lemah atau mudah ditebak (misal 123456 / angka berulang). Gunakan kombinasi angka yang lebih aman.");
   }
 
   const { prisma } = await import("@/lib/prisma");
   const bcrypt = await import("bcryptjs");
 
-  const user = await prisma.user.findUnique({ where: { email: session.user.email } });
-  if (!user) return "User tidak ditemukan.";
+  const user = await prisma.user.findUnique({ where: { id: session.user.id } });
+  if (!user || user.isActive === false) return err("Akun tidak ditemukan atau sudah dinonaktifkan.");
 
   const actor = { id: user.id, name: user.name, role: user.role, storeId: user.storeId };
 
@@ -134,16 +153,16 @@ export async function changePin(prevState: string | undefined, formData: FormDat
       entityId: user.id,
       summary: `Percobaan ganti PIN gagal: PIN lama salah`,
     });
-    return "PIN Lama salah.";
+    return err("PIN Lama yang Anda masukkan salah.");
   }
 
   const isSameAsCurrent = await bcrypt.compare(newPin, user.pin);
-  if (isSameAsCurrent) return "PIN baru tidak boleh sama dengan PIN lama.";
+  if (isSameAsCurrent) return err("PIN baru tidak boleh sama dengan PIN lama.");
 
   const hashedNewPin = await bcrypt.hash(newPin, 10);
   await prisma.$transaction(async (tx) => {
     await tx.user.update({
-      where: { email: session.user.email! },
+      where: { id: user.id },
       data: { pin: hashedNewPin, mustChangePin: false },
     });
     await logActivity(tx, {
@@ -151,12 +170,16 @@ export async function changePin(prevState: string | undefined, formData: FormDat
       action: "PIN_CHANGE",
       entityType: "User",
       entityId: user.id,
-      summary: `${user.name} mengganti PIN sendiri`,
+      summary: `${user.name} mengganti PIN${user.mustChangePin ? " (dari PIN default/reset)" : " sendiri"}`,
     });
   });
 
   revalidatePath("/", "layout");
-  return "SUCCESS";
+  return {
+    status: "SUCCESS",
+    message: "PIN berhasil diperbarui!",
+    timestamp: Date.now(),
+  };
 }
 
 export async function registerStore(prevState: string | undefined, formData: FormData) {
